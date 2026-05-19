@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>Nova Cred | Cyberpunk Credit Engine</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- GSAP for Smooth Animations & Physics -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    
+    <!-- Three.js for 3D Financial Visuals -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
+            }
+        }
+    </script>
+    
+    <!-- Font Awesome & Chart.js -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Share Tech Mono', 'Inter', 'Courier New', monospace;
+            background: #0a0a0f;
+            overflow-x: hidden;
+        }
+
+        /* CYBERPUNK NEON GRID BACKGROUND */
+        .cyber-grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 0, 255, 0.08) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .cyber-grid-bg::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 40%, rgba(0, 255, 255, 0.15), transparent 70%);
+            pointer-events: none;
+        }
+
+        .cyber-grid-bg::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 80% 70%, rgba(255, 0, 255, 0.1), transparent 70%);
+            pointer-events: none;
+        }
+
+        /* GLASS CARDS WITH CYAN/MAGENTA BORDERS */
+        .cyber-card {
+            background: rgba(8, 12, 25, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 1.5rem;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.1), inset 0 0 20px rgba(0, 255, 255, 0.03);
+            transition: all 0.25s ease;
+        }
+
+        .cyber-card:hover {
+            border-color: #ff00ff;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.2);
+            transform: translateY(-3px);
+        }
+
+        /* NEON BUTTONS */
+        .neon-btn {
+            background: linear-gradient(135deg, #00ccff20, #ff00ff20);
+            border: 1px solid #0ff;
+            border-radius: 1rem;
+            padding: 0.5rem 1.25rem;
+            font-weight: bold;
+            font-family: monospace;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+        }
+
+        .neon-btn:hover {
+            border-color: #ff00ff;
+            box-shadow: 0 0 20px #ff00ff, 0 0 5px #0ff;
+            transform: scale(1.02);
+            text-shadow: 0 0 5px #0ff;
+        }
+
+        /* SCORE METER - CYBERPUNK CIRCULAR */
+        .cyber-gauge {
+            position: relative;
+        }
+        .cyber-gauge canvas {
+            filter: drop-shadow(0 0 15px rgba(0, 255, 255, 0.5));
+        }
+
+        /* PROGRESS BAR CYBER */
+        .cyber-progress {
+            background: #1a1a2e;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid #0ff;
+            box-shadow: inset 0 0 5px rgba(0,255,255,0.3);
+        }
+        .cyber-progress-fill {
+            background: linear-gradient(90deg, #0ff, #ff00ff);
+            height: 100%;
+            border-radius: 20px;
+            box-shadow: 0 0 10px #0ff;
+            transition: width 0.6s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        /* NAV TABS CYBER */
+        .cyber-tab {
+            background: transparent;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 2rem;
+            padding: 0.5rem 1.2rem;
+            font-family: monospace;
+            font-weight: bold;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .cyber-tab:hover, .cyber-tab.active {
+            background: rgba(0, 255, 255, 0.15);
+            border-color: #ff00ff;
+            box-shadow: 0 0 12px rgba(255, 0, 255, 0.4);
+            color: #fff;
+        }
+
+        /* GLOWING TEXT */
+        .neon-text {
+            text-shadow: 0 0 5px #0ff, 0 0 10px #0ff;
+        }
+        .neon-pink {
+            text-shadow: 0 0 5px #ff00ff, 0 0 10px #ff00ff;
+        }
+
+        /* ANIMATED PULSE */
+        @keyframes neonPulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; text-shadow: 0 0 15px #0ff, 0 0 25px #0ff; }
+        }
+        .pulse-neon {
+            animation: neonPulse 1.8s infinite;
+        }
+
+        /* HOVER PHYSICS TILT */
+        .tilt-card {
+            transition: transform 0.2s ease-out;
+            transform-style: preserve-3d;
+        }
+
+        /* SCANLINE EFFECT */
+        .scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(0deg, rgba(0,255,255,0.03) 0px, rgba(0,255,255,0.03) 2px, transparent 2px, transparent 6px);
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        /* MAGNETIC BUTTON */
+        .magnetic {
+            transition: transform 0.2s ease-out;
+        }
+
+        /* SCORE GLOW ANIMATION */
+        @keyframes scoreGlow {
+            0% { text-shadow: 0 0 5px #0ff; }
+            100% { text-shadow: 0 0 25px #ff00ff, 0 0 10px #0ff; }
+        }
+        .score-boost {
+            animation: scoreGlow 0.6s ease-out 3;
+        }
+    </style>
+</head>
+<body>
+
+<!-- CYBERPUNK BACKGROUND LAYER -->
+<div class="cyber-grid-bg"></div>
+<div class="scanline"></div>
+
+<!-- 3D Canvas Background (Three.js) -->
+<div id="threeCanvas" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none;"></div>
+
+<!-- ========== LOGIN SCREEN (UNCHANGED, SAME AS YOUR ORIGINAL) ========== -->
+<div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-[#0a0f1f] to-[#030617]" style="background: radial-gradient(circle at 70% 20%, #0a0a1a, #020408);">
+    <div class="w-full max-w-md mx-4">
+        <div class="bg-black/40 backdrop-blur-xl rounded-2xl p-8 border border-cyan-500/30 shadow-2xl animate-fade-up" style="animation: fadeUp 0.45s ease-out;">
+            <div class="text-center mb-6">
+                <div class="text-6xl mb-3 animate-pulse">✨</div>
+                <h1 class="text-4xl font-bold bg-gradient-to-r from-cyan-400 to-pink-500 bg-clip-text text-transparent">NOVA CRED</h1>
+                <p class="text-sm text-cyan-300/80">REPAIR • BUILD • PROTECT</p>
+            </div>
+
+            <div class="flex justify-center gap-2 mb-5">
+                <span class="bg-cyan-500/20 text-cyan-300 text-xs px-3 py-1 rounded-full border border-cyan-500/30">⭐ Tradelines</span>
+                <span class="bg-pink-500/20 text-pink-300 text-xs px-3 py-1 rounded-full border border-pink-500/30">⭐ Credit Monitoring</span>
+                <span class="bg-cyan-500/20 text-cyan-300 text-xs px-3 py-1 rounded-full border border-cyan-500/30">⭐ Credit Building</span>
+            </div>
+
+            <input type="email" id="loginEmail" placeholder="Email address" class="w-full p-3 rounded-xl bg-black/50 border border-cyan-500/50 text-white focus:border-pink-500 focus:outline-none transition-all mb-3">
+            <input type="password" id="loginPassword" placeholder="Password" class="w-full p-3 rounded-xl bg-black/50 border border-cyan-500/50 text-white focus:border-pink-500 focus:outline-none transition-all mb-4">
+            <button onclick="handleLogin()" class="w-full py-3 rounded-xl font-bold bg-gradient-to-r from-cyan-600 to-pink-600 hover:from-cyan-500 hover:to-pink-500 transition-all shadow-lg shadow-cyan-500/30">⭐ Log in ⭐</button>
+
+            <div id="loginErrorMsg" class="mt-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-300 text-xs hidden"></div>
+
+            <div class="relative my-6">
+                <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-cyan-500/30"></div></div>
+                <div class="relative flex justify-center text-xs"><span class="bg-transparent px-2 text-cyan-400">new here?</span></div>
+            </div>
+
+            <div id="signupFields" class="hidden">
+                <input type="text" id="signupName" placeholder="Full name" class="w-full p-3 rounded-xl bg-black/50 border border-cyan-500/50 text-white mb-3">
+                <input type="email" id="signupEmail" placeholder="Email address" class="w-full p-3 rounded-xl bg-black/50 border border-cyan-500/50 text-white mb-3">
+                <input type="password" id="signupPassword" placeholder="Create password" class="w-full p-3 rounded-xl bg-black/50 border border-cyan-500/50 text-white mb-4">
+                <button onclick="handleSignup()" class="w-full py-3 rounded-xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600">Create free account</button>
+            </div>
+
+            <div class="text-center mt-5">
+                <button id="toggleSignupBtn" class="text-cyan-400 text-sm hover:text-pink-400 transition">
+                    <i class="far fa-user-plus mr-1"></i> Create New Account
+                </button>
+            </div>
+            <p class="text-center text-white/40 text-[11px] mt-6">⚡ WELCOME TO NOVA CRED 1.0</p>
+        </div>
+    </div>
+</div>
+
+<!-- ========== MAIN APP (CYBERPUNK DASHBOARD) ========== -->
+<div id="mainApp" style="display: none; position: relative; z-index: 10;">
+    <!-- STICKY CYBER NAVBAR -->
+    <header class="sticky top-4 z-50 w-full max-w-7xl mx-auto px-4">
+        <div class="cyber-card backdrop-blur-2xl px-5 py-2 flex justify-between items-center border-cyan-500/40">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="showDashboard()">
+                <div class="text-3xl w-9 h-9 rounded-full flex items-center justify-center bg-gradient-to-br from-cyan-500 to-pink-500 shadow-lg shadow-cyan-500/50">⚡</div>
+                <span class="font-black text-xl tracking-wider neon-text">NOVA//CRED</span>
+            </div>
+            <div class="hidden md:flex gap-2">
+                <button class="cyber-tab active" data-tab="dashboard" onclick="showDashboard()"><i class="fas fa-chart-line mr-2"></i>DASHBOARD</button>
+                <button class="cyber-tab" onclick="showCreditReport()"><i class="fas fa-cube mr-2"></i>3D REPORT</button>
+                <button class="cyber-tab" onclick="showSimulator()"><i class="fas fa-chart-simple mr-2"></i>SIMULATOR</button>
+                <button class="cyber-tab" onclick="showRecommendations()"><i class="fas fa-brain mr-2"></i>AI FIXES</button>
+            </div>
+            <div class="relative">
+                <button id="userMenuBtn" class="flex items-center gap-2 cyber-card px-3 py-1.5 rounded-full text-sm border-cyan-500/40">
+                    <i class="fas fa-user-astronaut text-cyan-400"></i>
+                    <span id="userNameDisplay" class="font-mono">Explorer</span>
+                    <i class="fas fa-chevron-down text-xs text-cyan-400"></i>
+                </button>
+                <div id="userDropdown" class="hidden absolute right-0 mt-2 w-48 cyber-card p-2 rounded-xl z-50 border-pink-500/40">
+                    <div class="px-3 py-2 border-b border-cyan-500/30"><span id="dropdownUserName" class="font-bold neon-text"></span><div class="text-xs text-cyan-400" id="dropdownUserEmail"></div></div>
+                    <button onclick="logout()" class="w-full text-left px-3 py-2 hover:bg-pink-500/20 rounded-lg text-pink-400 text-sm mt-1"><i class="fas fa-sign-out-alt mr-2"></i>EXIT GRID</button>
+                </div>
+            </div>
+        </div>
+    </header>
+    <div id="contentArea" class="px-4 py-6 max-w-7xl mx-auto"></div>
+</div>
+
+<script type="module">
+    import * as THREE from 'three';
+    // --- Cyberpunk 3D Background: Rotating Wireframe Cube & Particles ---
+    const container = document.getElementById('threeCanvas');
+    const scene = new THREE.Scene();
+    scene.background = null;
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 1.5, 10);
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    container.appendChild(renderer.domElement);
+    
+    // Neon torus knot
+    const knotGeo = new THREE.TorusKnotGeometry(1.2, 0.28, 180, 24, 3, 4);
+    const knotMat = new THREE.MeshStandardMaterial({ color: 0x00ccff, emissive: 0x0066aa, wireframe: true, transparent: true, opacity: 0.7 });
+    const knot = new THREE.Mesh(knotGeo, knotMat);
+    scene.add(knot);
+    
+    // Floating particles (cyber data streams)
+    const particleCount = 2000;
+    const particlesGeometry = new THREE.BufferGeometry();
+    const positions = new Float32Array(particleCount * 3);
+    for (let i = 0; i < particleCount; i++) {
+        positions[i*3] = (Math.random() - 0.5) * 25;
+        positions[i*3+1] = (Math.random() - 0.5) * 15;
+        positions[i*3+2] = (Math.random() - 0.5) * 20 - 8;
+    }
+    particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const particlesMat = new THREE.PointsMaterial({ color: 0xff00ff, size: 0.06, transparent: true, opacity: 0.5 });
+    const particleSystem = new THREE.Points(particlesGeometry, particlesMat);
+    scene.add(particleSystem);
+    
+    // Lights
+    const ambientLight = new THREE.AmbientLight(0x111122);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0x88aaff, 0.8);
+    dirLight.position.set(3, 5, 2);
+    scene.add(dirLight);
+    const pinkLight = new THREE.PointLight(0xff44aa, 0.6);
+    pinkLight.position.set(-2, 1, 4);
+    scene.add(pinkLight);
+    
+    function animate3D() {
+        requestAnimationFrame(animate3D);
+        knot.rotation.x += 0.005;
+        knot.rotation.y += 0.008;
+        particleSystem.rotation.y += 0.0008;
+        particleSystem.rotation.x += 0.0004;
+        renderer.render(scene, camera);
+    }
+    animate3D();
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+</script>
+
+<script>
+    // ========== CREDIT DATA ==========
+    let userCreditData = {
+        score: 723,
+        previousScore: 580,
+        factors: [
+            { name: "PAYMENT HISTORY", current: 78, target: 95 },
+            { name: "UTILIZATION", current: 45, target: 30 },
+            { name: "CREDIT AGE", current: 4, target: 8 },
+            { name: "ACCOUNT MIX", current: 60, target: 85 }
+        ]
+    };
+    let scoreHistory = [
+        { month: "OCT", score: 560 },
+        { month: "NOV", score: 585 },
+        { month: "DEC", score: 610 },
+        { month: "JAN", score: 642 },
+        { month: "FEB", score: 678 },
+        { month: "MAR", score: 705 },
+        { month: "APR", score: 723 }
+    ];
+    let recommendationsList = [
+        { title: "LOWER UTILIZATION TO 30%", impact: "+28 PTS", desc: "Neural analysis: paying down cards triggers immediate boost." },
+        { title: "DISPUTE LATE PAYMENT", impact: "+35 PTS", desc: "AI flagged incorrect 30-day late from 2022." },
+        { title: "ADD RENT REPORTING", impact: "+18 PTS", desc: "On-time rent adds thickness to credit file." }
+    ];
+    
+    let currentUsername = "GHOST", currentEmail = "runner@novacred.net";
+    
+    // Helper Functions
+    function showToast(msg, type = "info") {
+        const toast = document.createElement('div');
+        toast.className = "fixed bottom-6 right-6 cyber-card py-3 px-5 rounded-xl z-[200] flex gap-3 backdrop-blur-xl border-l-4 border-cyan-400 animate-fade-up";
+        toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-bolt text-cyan-400' : 'fa-skull text-pink-400'}"></i><span class="font-mono text-sm">${msg}</span>`;
+        document.body.appendChild(toast);
+        setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 2800);
+    }
+    
+    // Draw Cyberpunk Circular Gauge
+    function drawCyberGauge(score) {
+        const canvas = document.getElementById('cyberGaugeCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const size = 220, center = size/2, radius = 92;
+        canvas.width = size; canvas.height = size;
+        const startAngle = -0.5 * Math.PI;
+        const percent = Math.min(1, Math.max(0, (score - 300) / 550));
+        const endAngle = startAngle + (Math.PI * 2 * percent);
+        ctx.clearRect(0, 0, size, size);
+        // outer ring
+        ctx.beginPath();
+        ctx.arc(center, center, radius, 0, Math.PI * 2);
+        ctx.strokeStyle = "#1a1a3a";
+        ctx.lineWidth = 16;
+        ctx.stroke();
+        // neon progress
+        ctx.beginPath();
+        ctx.arc(center, center, radius, startAngle, endAngle);
+        const gradient = ctx.createLinearGradient(0, 0, size, size);
+        gradient.addColorStop(0, "#00ccff");
+        gradient.addColorStop(1, "#ff00ff");
+        ctx.strokeStyle = gradient;
+        ctx.lineWidth = 18;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.font = "bold 44px 'Share Tech Mono', monospace";
+        ctx.fillStyle = "#0ff";
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = "#0ff";
+        ctx.fillText(score, center-48, center+14);
+        ctx.font = "10px monospace";
+        ctx.fillStyle = "#ff00ff";
+        ctx.fillText("CREDIT PROFILE", center-45, center+52);
+        ctx.shadowBlur = 0;
+    }
+    
+    // Animated score boost
+    function animateScoreIncrease(newScore) {
+        let current = userCreditData.score;
+        const steps = 25;
+        let stepVal = (newScore - current) / steps;
+        let count = 0;
+        const interval = setInterval(() => {
+            if (count >= steps) {
+                userCreditData.score = newScore;
+                clearInterval(interval);
+                drawCyberGauge(newScore);
+                showToast(`⚡ SCORE SURGE: +${newScore-current} POINTS`, "success");
+                updateDashboardUI();
+                document.getElementById('scoreValue')?.classList.add('score-boost');
+                setTimeout(() => document.getElementById('scoreValue')?.classList.remove('score-boost'), 800);
+                return;
+            }
+            userCreditData.score = Math.floor(current + stepVal * count);
+            drawCyberGauge(userCreditData.score);
+            if(document.getElementById('scoreValue')) document.getElementById('scoreValue').innerText = userCreditData.score;
+            count++;
+        }, 18);
+    }
+    
+    function updateDashboardUI() { if(window.currentDashboardRendered) showDashboard(); }
+    
+    // CYBERPUNK DASHBOARD
+    window.showDashboard = function() {
+        window.currentDashboardRendered = true;
+        const scoreChange = userCreditData.score - userCreditData.previousScore;
+        const category = userCreditData.score >= 740 ? "EXCELLENT" : (userCreditData.score >= 670 ? "GOOD" : "FAIR");
+        let factorsHtml = userCreditData.factors.map(f => `
+            <div class="mb-4">
+                <div class="flex justify-between text-xs font-mono mb-1"><span class="text-cyan-300">${f.name}</span><span class="text-pink-400">${f.current}% / ${f.target}%</span></div>
+                <div class="cyber-progress h-2"><div class="cyber-progress-fill" style="width: ${(f.current/f.target)*100}%"></div></div>
+            </div>
+        `).join('');
+        
+        const html = `
+            <div class="page-transition space-y-6" style="animation: fadeSlide 0.4s ease;">
+                <!-- HEADER BANNER -->
+                <div class="cyber-card p-5 flex flex-wrap justify-between items-center border-cyan-500/60">
+                    <div>
+                        <h2 class="text-2xl font-mono font-bold"><span class="neon-text">></span> ${currentUsername.toUpperCase()}_UNIT</h2>
+                        <p class="text-cyan-400 text-xs tracking-wider mt-1">[ AI PREDICTION: +42 PTS IN 45 CYCLES ]</p>
+                    </div>
+                    <div class="flex gap-3"><div class="border border-pink-500 rounded-full px-4 py-1 text-xs font-mono"><i class="fas fa-chart-line text-pink-400"></i> ${category} RATING</div></div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- CYBER GAUGE -->
+                    <div class="cyber-card p-6 flex flex-col items-center relative">
+                        <div class="cyber-gauge"><canvas id="cyberGaugeCanvas" width="220" height="220"></canvas></div>
+                        <div class="mt-3 text-center"><div class="text-2xl font-mono font-bold neon-text"><span id="scoreValue">${userCreditData.score}</span></div>
+                        <div class="text-xs text-pink-400"><i class="fas fa-arrow-up"></i> +${scoreChange} PTS (QUARTER)</div>
+                        </div>
+                    </div>
+                    
+                    <!-- CREDIT FACTORS PANEL -->
+                    <div class="cyber-card p-6">
+                        <h3 class="font-mono font-bold text-cyan-400 mb-3"><i class="fas fa-microchip mr-2"></i> [ AI CREDIT FACTORS ]</h3>
+                        ${factorsHtml}
+                        <button onclick="showRecommendations()" class="neon-btn w-full mt-4 text-sm"><i class="fas fa-database"></i> VIEW AI PRESCRIPTIONS →</button>
+                    </div>
+                </div>
+                
+                <!-- HOLOGRAPHIC CHART -->
+                <div class="cyber-card p-5">
+                    <h3 class="font-mono font-bold text-pink-400 mb-3"><i class="fas fa-waveform"></i> HOLOGRAPHIC SCORE ARC</h3>
+                    <canvas id="cyberHistoryChart" height="100"></canvas>
+                </div>
+                
+                <!-- AI ASSISTANT ORB + RECOMMENDATION -->
+                <div class="cyber-card p-5 flex flex-wrap justify-between items-center gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-cyan-500 to-pink-500 flex items-center justify-center shadow-lg shadow-cyan-500/40 animate-pulse">
+                            <i class="fas fa-robot text-white text-xl"></i>
+                        </div>
+                        <div><div class="font-mono text-sm text-cyan-300">AI ASSISTANT // NEURAL INSIGHT</div>
+                        <div class="text-xs">Reduce utilization below 30% = +32 point quantum leap</div></div>
+                    </div>
+                    <button onclick="showSimulator()" class="neon-btn text-sm"><i class="fas fa-flask"></i> LAUNCH SIMULATOR</button>
+                </div>
+            </div>
+        `;
+        document.getElementById("contentArea").innerHTML = html;
+        drawCyberGauge(userCreditData.score);
+        setTimeout(() => {
+            const ctx = document.getElementById('cyberHistoryChart')?.getContext('2d');
+            if(ctx) {
+                new Chart(ctx, {
+                    type: 'line',
+                    data: { labels: scoreHistory.map(h=>h.month), datasets: [{ label: 'FICO SCORE', data: scoreHistory.map(h=>h.score), borderColor: '#ff00ff', borderWidth: 3, fill: true, backgroundColor: 'rgba(0,255,255,0.05)', pointBackgroundColor: '#0ff', pointBorderColor: '#f0f', pointRadius: 4, tension: 0.2 }] },
+                    options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: '#0ff', font: { family: 'monospace' } } } }, scales: { y: { grid: { color: '#0ff20' }, ticks: { color: '#0ff' } }, x: { ticks: { color: '#f0f' } } } }
+                });
+            }
+        }, 60);
+        
+        // Tilt effect on cards
+        document.querySelectorAll('.cyber-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => { const rect = card.getBoundingClientRect(); const x = (e.clientX - rect.left)/rect.width - 0.5; const y = (e.clientY - rect.top)/rect.height - 0.5; gsap.to(card, { duration: 0.2, rotateY: x * 6, rotateX: y * -4, transformPerspective: 800 }); });
+            card.addEventListener('mouseleave', () => gsap.to(card, { duration: 0.3, rotateY: 0, rotateX: 0 }));
+        });
+    };
+    
+    // SIMULATOR (Cyberpunk)
+    window.showSimulator = function() {
+        const html = `
+            <div class="page-transition cyber-card p-7 max-w-2xl mx-auto border-pink-500/40">
+                <h2 class="text-2xl font-mono font-bold neon-text mb-2"><i class="fas fa-sliders-h"></i> QUANTUM SIMULATOR</h2>
+                <p class="text-cyan-400 text-xs mb-5">ADJUST VARIABLES → SEE SCORE PROJECTION</p>
+                <div class="space-y-4">
+                    <div><label class="block text-sm font-mono text-cyan-300">💳 UTILIZATION TARGET</label><input type="range" id="utilSlider" min="0" max="100" value="45" class="w-full"><span id="utilVal" class="text-pink-400 ml-2">45%</span></div>
+                    <div><label class="block text-sm font-mono text-cyan-300">🔧 HARD INQUIRIES REMOVED</label><input type="range" id="inquirySlider" min="0" max="3" value="0" step="1" class="w-full"><span id="inqVal" class="text-pink-400 ml-2">0</span></div>
+                    <div class="cyber-card p-5 text-center"><span class="text-4xl font-mono font-bold neon-text" id="simScoreDisplay">723</span><div class="text-xs text-cyan-400">PROJECTED SCORE</div><div class="cyber-progress h-2 mt-3"><div id="simBar" class="cyber-progress-fill" style="width: 0%"></div></div></div>
+                    <button id="applyBoostSim" class="neon-btn w-full py-3 font-bold">⚡ EXECUTE BOOST SEQUENCE</button>
+                </div>
+            </div>
+        `;
+        document.getElementById("contentArea").innerHTML = html;
+        const utilSlider = document.getElementById('utilSlider'), inqSlider = document.getElementById('inquirySlider');
+        const updateSim = () => {
+            let util = parseInt(utilSlider.value); let inqBonus = parseInt(inqSlider.value) * 12;
+            let newScore = userCreditData.score;
+            if (util <= 30) newScore += 20; else if (util <= 50) newScore += 5; else newScore -= 8;
+            newScore += inqBonus;
+            newScore = Math.min(830, Math.max(350, newScore));
+            document.getElementById('simScoreDisplay').innerText = newScore;
+            let percent = ((newScore - 300)/550)*100;
+            document.getElementById('simBar').style.width = `${percent}%`;
+            window.simulatedVal = newScore;
+        };
+        utilSlider.addEventListener('input', (e) => { document.getElementById('utilVal').innerText = e.target.value + "%"; updateSim(); });
+        inqSlider.addEventListener('input', (e) => { document.getElementById('inqVal').innerText = e.target.value; updateSim(); });
+        updateSim();
+        document.getElementById('applyBoostSim').onclick = () => { if(window.simulatedVal > userCreditData.score) animateScoreIncrease(window.simulatedVal); else showToast("NO POSITIVE DELTA DETECTED", "info"); };
+    };
+    
+    window.showCreditReport = function() {
+        const html = `<div class="page-transition cyber-card p-6"><h2 class="text-2xl font-mono neon-text"><i class="fas fa-cube"></i> 3D CREDIT HOLOGRAM</h2><div class="grid md:grid-cols-2 gap-5 mt-4"><div class="bg-black/40 p-4 rounded-2xl border border-cyan-500/30"><i class="fas fa-building text-cyan-400"></i> ACCOUNTS: 6 | 100% ON-TIME</div><div class="bg-black/40 p-4 rounded-2xl border border-pink-500/30"><i class="fas fa-exclamation-triangle text-pink-400"></i> NEGATIVE ITEMS: 1 (DISPUTABLE)</div><div class="bg-black/40 p-4 rounded-2xl border border-cyan-500/30"><i class="fas fa-chart-line text-cyan-400"></i> OLDEST ACCOUNT: 4.2 YEARS</div><div class="bg-black/40 p-4 rounded-2xl border border-pink-500/30"><i class="fas fa-credit-card text-pink-400"></i> REVOLVING UTIL: 42% → HIGH IMPACT</div></div><button onclick="showSimulator()" class="neon-btn w
